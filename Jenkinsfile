@@ -1,32 +1,48 @@
 pipeline {
     agent any
 
+    environment {
+        COMPOSE_FILE = 'docker-compose.yml'
+    }
+
     stages {
-        stage('Build') {
+        stage('Checkout') {
             steps {
-                echo 'Building the project...'
-                sh 'echo "This is the build step"'
+                git branch: 'main', url: 'https://your-repo-url.git'
             }
         }
 
-        stage('Test') {
+        stage('Build Docker Images') {
             steps {
-                echo 'Running tests...'
-                sh 'echo "All tests passed successfully!"'
+                sh 'docker-compose build'
             }
         }
 
-        stage('Deploy') {
+        stage('Run Containers') {
             steps {
-                echo 'Deploying application...'
-                sh 'echo "Application deployed successfully!"'
+                sh 'docker-compose up -d'
+            }
+        }
+
+        stage('Test Backend API') {
+            steps {
+                // Wait a moment for services to start
+                sh 'sleep 5'
+                sh 'curl -f http://localhost:5000/api || exit 1'
+            }
+        }
+
+        stage('Test Frontend') {
+            steps {
+                sh 'curl -f http://localhost:8095 || exit 1'
             }
         }
     }
 
     post {
         always {
-            echo 'Pipeline execution completed!'
+            sh 'docker-compose down'
         }
     }
 }
+
